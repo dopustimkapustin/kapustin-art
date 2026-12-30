@@ -107,6 +107,11 @@ figure{margin:0}figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
 #ask{display:grid;gap:20px;justify-items:center}form label{display:block;width:100%;font-weight:500}
 form input,form textarea{display:block;width:100%;min-height:50px;margin-top:8px;border:0;border-radius:12px;padding:12px 16px;font-family:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:#fff}
 form textarea{min-height:130px;resize:vertical}form .hp{display:none}form .btn:disabled{opacity:.6;cursor:default}#status:empty{display:none}
+/* After sending: the fields fade out, a plane draws itself, then the clean form comes back. */
+#ask{position:relative}#commissions:has(.sent) .head,#ask.sent>label,#ask.sent>.btn{opacity:0;visibility:hidden;transition:opacity .45s ease-out,visibility 0s .45s}
+.done{position:absolute;inset:-110px 0 0;display:grid;align-content:center;justify-items:center;gap:22px;text-align:center;opacity:0;visibility:hidden;transition:opacity .6s ease-out,visibility 0s .6s}#ask.sent .done.on{opacity:1;visibility:visible;transition:opacity .4s ease-out}
+.done svg{width:104px;height:104px;fill:none;stroke:currentColor;stroke-width:.45;stroke-linecap:round;stroke-linejoin:round;scroll-margin:110px}.done path{stroke-dasharray:1 1.2}
+@keyframes draw{from{stroke-dashoffset:1.1}}.done.on path{animation:draw 1.5s .35s cubic-bezier(.5,0,.2,1) backwards}.done.on path+path{animation-duration:.7s;animation-delay:1.5s}.done.on p{animation:rise .8s 1.5s ease-out backwards}
 </style>
 <section class="band com" id="commissions"><div class="in">
 <div class="head"><h2 id="askh">Commission a painting</h2><p id="askp">Tell me who or what you'd like painted. I'll reply by email.</p></div>
@@ -117,6 +122,7 @@ form textarea{min-height:130px;resize:vertical}form .hp{display:none}form .btn:d
 <input class="hp" type="checkbox" name="botcheck" id="botcheck" tabindex="-1" aria-hidden="true">
 <button class="btn" id="send" type="submit">Send</button>
 <p id="status" role="status"></p>
+<div class="done" id="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M10.8 13.2L2.5 9.4L21.5 2.5L14.6 21.5Z"/><path pathLength="1" d="M10.8 13.2L21.5 2.5"/></svg><p id="thanks" role="status"></p></div>
 </form>
 </div></section>
 
@@ -238,20 +244,24 @@ if(!still.matches&&'IntersectionObserver'in window){const seen=new IntersectionO
 document.querySelectorAll('#about h2,#about p,#available h2,#sale li,#commissions .head,#ask>label,#ask>.btn').forEach(el=>{el.classList.add('wait');seen.observe(el)})}
 // The same form takes a purchase or a commission, depending on the button that led to it.
 let topic='Commission request';const ASK=['askh','askp','askl'].map(i=>$(i).textContent);
-document.addEventListener('click',e=>{const a=e.target.closest('a[href="#commissions"]');if(!a)return;const w=SALE[a.dataset.i],m=$('message'),mine=m.value&&m.value!==m.dataset.auto;
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#commissions"]');if(!a)return;$('ask').classList.remove('sent');$('done').classList.remove('on');const w=SALE[a.dataset.i],m=$('message'),mine=m.value&&m.value!==m.dataset.auto;
 [$('askh').textContent,$('askp').textContent,$('askl').textContent]=w?[`Buy ${w.t}`,`${w.d}. ${w.p}. I'll reply by email.`,'Message']:ASK;
 topic=w?`Purchase: ${w.t}, ${w.p}`:'Commission request';if(!mine)m.value=m.dataset.auto=w?`Hi Konstantin, I'd like to buy ${w.t}, ${w.p}.`:''});
 // Form delivery: paste the free Web3Forms access key here. It is made to be public.
 const KEY='bd7d27de-74f4-4e1b-b7c9-f594bf13bac2';
 const F=['name','email','message'],say=t=>$('status').textContent=t;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const thank=async()=>{const A=$('ask'),D=$('done');A.classList.add('sent');D.classList.add('on');$('thanks').textContent='Thank you. Your message is sent.';D.firstChild.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'});
+await wait(500);A.reset();[$('askh').textContent,$('askp').textContent,$('askl').textContent]=ASK;topic='Commission request';$('send').textContent='Send';
+await wait(5000);D.classList.remove('on');await wait(600);A.classList.remove('sent');$('thanks').textContent=''};
 $('ask').addEventListener('submit',async e=>{e.preventDefault();
 if(!KEY){location.href='mailto:kapustinartist@gmail.com?subject='+encodeURIComponent(topic)+'&body='+encodeURIComponent($('message').value+'\n\n'+$('name').value+'\n'+$('email').value);say('Your email app will open with the message. If it does not, write to kapustinartist@gmail.com.');return}
 if($('botcheck').checked)return;
-$('send').disabled=true;say('Sending');
+$('send').disabled=true;$('send').textContent='Sending';say('');
 try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:topic,from_name:'Artist website',...Object.fromEntries(F.map(i=>[i,$(i).value]))})});
-const d=await r.json();if(!r.ok||!d.success)throw 0;$('ask').reset();say('Thank you. Your message is sent.')}
+const d=await r.json();if(!r.ok||!d.success)throw 0;await thank()}
 catch{say('It did not send. Please write to kapustinartist@gmail.com.')}
-$('send').disabled=false});
+$('send').textContent='Send';$('send').disabled=false});
 const hot=window.claude?.hot,start=d=>F.forEach(i=>{if(d?.[i])$(i).value=d[i]});
 hot?.snapshot?.(()=>Object.fromEntries(F.map(i=>[i,$(i).value])));hot?.ready?hot.ready(start):start(hot?.data);
 }</script>
