@@ -243,22 +243,22 @@ $('sale').innerHTML=SALE.map((w,i)=>`<li><img src="works/${w.f}-s.jpg" alt="${w.
 if(!still.matches&&'IntersectionObserver'in window){const seen=new IntersectionObserver(list=>{let n=0;list.forEach(e=>{if(!e.isIntersecting&&e.boundingClientRect.top>0)return;const el=e.target;el.style.setProperty('--d',Math.min(n++,5)*.08+'s');el.classList.add('shown');seen.unobserve(el)})},{rootMargin:'0px 0px -8% 0px',threshold:.05});
 document.querySelectorAll('#about h2,#about p,#available h2,#sale li,#commissions .head,#ask>label,#ask>.btn').forEach(el=>{el.classList.add('wait');seen.observe(el)})}
 // The same form takes a purchase or a commission, depending on the button that led to it.
-let topic='Commission request';const ASK=['askh','askp','askl'].map(i=>$(i).textContent);
+let topic='Commission';const ASK=['askh','askp','askl'].map(i=>$(i).textContent);
 document.addEventListener('click',e=>{const a=e.target.closest('a[href="#commissions"]');if(!a)return;$('ask').classList.remove('sent');$('done').classList.remove('on');const w=SALE[a.dataset.i],m=$('message'),mine=m.value&&m.value!==m.dataset.auto;
 [$('askh').textContent,$('askp').textContent,$('askl').textContent]=w?[`Buy ${w.t}`,`${w.d}. ${w.p}. I'll reply by email.`,'Message']:ASK;
-topic=w?`Purchase: ${w.t}, ${w.p}`:'Commission request';if(!mine)m.value=m.dataset.auto=w?`Hi Konstantin, I'd like to buy ${w.t}, ${w.p}.`:''});
+topic=w?`Buy ${w.t}, ${w.p},`:'Commission';if(!mine)m.value=m.dataset.auto=w?`Hi Konstantin, I'd like to buy ${w.t}, ${w.p}.`:''});
 // Form delivery: paste the free Web3Forms access key here. It is made to be public.
 const KEY='bd7d27de-74f4-4e1b-b7c9-f594bf13bac2';
 const F=['name','email','message'],say=t=>$('status').textContent=t;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const thank=async()=>{const A=$('ask'),D=$('done');A.classList.add('sent');D.classList.add('on');$('thanks').textContent='Thank you. Your message is sent.';D.firstChild.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'});
-await wait(500);A.reset();[$('askh').textContent,$('askp').textContent,$('askl').textContent]=ASK;topic='Commission request';$('send').textContent='Send';
+await wait(500);A.reset();[$('askh').textContent,$('askp').textContent,$('askl').textContent]=ASK;topic='Commission';$('send').textContent='Send';
 await wait(5000);D.classList.remove('on');await wait(600);A.classList.remove('sent');$('thanks').textContent=''};
 $('ask').addEventListener('submit',async e=>{e.preventDefault();
 if(!KEY){location.href='mailto:kapustinartist@gmail.com?subject='+encodeURIComponent(topic)+'&body='+encodeURIComponent($('message').value+'\n\n'+$('name').value+'\n'+$('email').value);say('Your email app will open with the message. If it does not, write to kapustinartist@gmail.com.');return}
 if($('botcheck').checked)return;
 $('send').disabled=true;$('send').textContent='Sending';say('');
-try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:topic,from_name:'Artist website',...Object.fromEntries(F.map(i=>[i,$(i).value]))})});
+try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:`kapustinart.com: ${topic} from ${$('name').value.trim()}`,from_name:'kapustinart.com',replyto:$('email').value.trim(),...Object.fromEntries(F.map(i=>[i,$(i).value]))})});
 const d=await r.json();if(!r.ok||!d.success)throw 0;await thank()}
 catch{say('It did not send. Please write to kapustinartist@gmail.com.')}
 $('send').textContent='Send';$('send').disabled=false});
