@@ -60,6 +60,8 @@ figure{margin:0}figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
 #cloud .pic{height:100%;-webkit-user-drag:none;pointer-events:none}
 #tip{position:absolute;left:0;top:0;margin:0;max-width:none;white-space:nowrap;opacity:0;pointer-events:none}
 #tip.on{opacity:1}
+/* The header slides away on the way down and comes back on the way up. */
+.nav{transition:transform .45s cubic-bezier(.3,.7,.2,1)}.nav.away{transform:translateY(-101%)}.nav:focus-within:has(:focus-visible){transform:none}
 /* Quiet motion: a short fade with a small lift, once per element. */
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}@keyframes appear{from{opacity:0}}
 .hero h1,.hero p{animation:rise .9s cubic-bezier(.2,.7,.2,1) backwards}.hero p{animation-delay:.12s}#cloud{animation:appear 1.2s .25s ease-out backwards}
@@ -239,6 +241,9 @@ const SALE=[
 {f:'first-snow',r:'1579/2022',t:'First Snow in South End',d:'Oil, 8×10, framed 12×16, 2026',p:'$250'},
 {f:'boston-common',r:'1508/2022',t:'Boston Common',d:'Oil, 9×12, 2025',p:'$200'}];
 $('sale').innerHTML=SALE.map((w,i)=>`<li><img src="works/${w.f}-s.jpg" alt="${w.t}, ${w.d}" loading="lazy" style="aspect-ratio:${w.r}"><h3>${w.t}</h3><p>${w.d}</p><div><b>${w.p}</b><a class="btn" href="#commissions" data-i="${i}" aria-label="Buy ${w.t}, ${w.p}">Buy</a></div></li>`).join('');
+// Header: a move of 8px decides the direction, so small jitters do nothing. Near the top it always shows.
+const nav=document.querySelector('.nav');let lastY=scrollY;
+addEventListener('scroll',()=>{const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight));if(y<90)nav.classList.remove('away');else if(Math.abs(y-lastY)<8)return;else nav.classList.toggle('away',y>lastY);lastY=y},{passive:true});
 // Sections appear on scroll: things that come into view together follow one another by 80 ms.
 if(!still.matches&&'IntersectionObserver'in window){const seen=new IntersectionObserver(list=>{let n=0;list.forEach(e=>{if(!e.isIntersecting&&e.boundingClientRect.top>0)return;const el=e.target;el.style.setProperty('--d',Math.min(n++,5)*.08+'s');el.classList.add('shown');seen.unobserve(el)})},{rootMargin:'0px 0px -8% 0px',threshold:.05});
 document.querySelectorAll('#about h2,#about p,#available h2,#sale li,#commissions .head,#ask>label,#ask>.btn').forEach(el=>{el.classList.add('wait');seen.observe(el)})}
